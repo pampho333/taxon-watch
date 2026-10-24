@@ -1,0 +1,55 @@
+<resources>
+ <style name="AppTheme" parent="AppThemeLight" />
+ <style name="AppThemeLight" parent="android:style/Theme.Material.Light.NoActionBar">
+  <item name="android:fontFamily">sans</item>
+  <item name="android:colorAccent">#466800</item>
+  <item name="android:colorBackground">#FFFFFF</item>
+  <item name="android:windowBackground">#FFFFFF</item>
+  <item name="android:textColorPrimary">#1B1B1B</item>
+  <item name="android:textColorSecondary">#606060</item>
+  <item name="android:textColorHint">#606060</item>
+  <item name="android:windowLightStatusBar">true</item>
+  <item name="android:statusBarColor">#FFFFFF</item>
+  <item name="android:navigationBarColor">#FFFFFF</item>
+  <item name="android:windowLightNavigationBar">true</item>
+  <item name="android:windowActionModeOverlay">true</item>
+  <item name="android:windowSoftInputMode">adjustResize</item>
+  <item name="android:forceDarkAllowed">false</item>
+  <item name="android:alertDialogTheme">@style/DialogThemeLight</item>
+ </style>
+ <style name="AppThemeDark" parent="android:style/Theme.Material.NoActionBar">
+  <item name="android:fontFamily">sans</item>
+  <item name="android:colorAccent">#74AC00</item>
+  <item name="android:colorBackground">#151515</item>
+  <item name="android:windowBackground">#151515</item>
+  <item name="android:textColorPrimary">#F2F2F2</item>
+  <item name="android:textColorSecondary">#AAAAAA</item>
+  <item name="android:textColorHint">#AAAAAA</item>
+  <item name="android:windowLightStatusBar">false</item>
+  <item name="android:statusBarColor">#151515</item>
+  <item name="android:navigationBarColor">#151515</item>
+  <item name="android:windowLightNavigationBar">false</item>
+  <item name="android:windowActionModeOverlay">true</item>
+  <item name="android:windowSoftInputMode">adjustResize</item>
+  <item name="android:forceDarkAllowed">false</item>
+  <item name="android:alertDialogTheme">@style/DialogThemeDark</item>
+ </style>
+ <style name="DialogThemeLight" parent="android:style/Theme.Material.Light.Dialog.Alert">
+  <item name="android:colorAccent">#466800</item>
+  <item name="android:colorBackground">#FFFFFF</item>
+  <item name="android:colorBackgroundFloating">#FFFFFF</item>
+  <item name="android:textColorPrimary">#1B1B1B</item>
+  <item name="android:textColorSecondary">#606060</item>
+  <item name="android:textColorHint">#606060</item>
+  <item name="android:forceDarkAllowed">false</item>
+ </style>
+ <style name="DialogThemeDark" parent="android:style/Theme.Material.Dialog.Alert">
+  <item name="android:colorAccent">#74AC00</item>
+  <item name="android:colorBackground">#202020</item>
+  <item name="android:colorBackgroundFloating">#202020</item>
+  <item name="android:textColorPrimary">#F2F2F2</item>
+  <item name="android:textColorSecondary">#AAAAAA</item>
+  <item name="android:textColorHint">#AAAAAA</item>
+  <item name="android:forceDarkAllowed">false</item>
+ </style>
+</resources>

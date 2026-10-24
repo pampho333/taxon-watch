@@ -1,0 +1,15 @@
+build/
+local.properties
+*.jks
+*.keystore
+*.p12
+*.pem
+signing.json
+*-signing-private.zip
+.env
+.env.*
+__pycache__/
+*.pyc
+*.apk
+*.idsig
+.DS_Store

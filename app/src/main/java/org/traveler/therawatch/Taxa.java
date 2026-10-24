@@ -1,0 +1,8 @@
+package org.traveler.therawatch;
+import java.net.URLEncoder;
+import java.util.*;
+import org.json.*;
+public final class Taxa {
+ public static List<JSONObject> search(String query)throws Exception {String q=query.trim();if(q.isEmpty())throw new IllegalArgumentException(L.s(R.string.enter_taxon));if(q.length()>150)throw new IllegalArgumentException(L.s(R.string.query_too_long));JSONArray results=Engine.fetch("https://api.inaturalist.org/v1/taxa/autocomplete?q="+URLEncoder.encode(q,"UTF-8")+"&is_active=true&per_page=20&locale="+L.locale().getLanguage()).getJSONArray("results");List<JSONObject> taxa=new ArrayList<>();Set<Long> ids=new HashSet<>();for(int i=0;i<results.length();i++){JSONObject t=results.getJSONObject(i);long id=t.optLong("id");if(id>0&&!t.optString("name").isEmpty()&&t.optBoolean("is_active",true)&&ids.add(id))taxa.add(t);}return taxa;}
+ public static String rank(String rank){switch(rank){case "kingdom":return L.s(R.string.rank_kingdom);case "phylum":return L.s(R.string.rank_phylum);case "subphylum":return L.s(R.string.rank_subphylum);case "class":return L.s(R.string.rank_class);case "subclass":return L.s(R.string.rank_subclass);case "order":return L.s(R.string.rank_order);case "suborder":return L.s(R.string.rank_suborder);case "superfamily":return L.s(R.string.rank_superfamily);case "family":return L.s(R.string.rank_family);case "subfamily":return L.s(R.string.rank_subfamily);case "tribe":return L.s(R.string.rank_tribe);case "genus":return L.s(R.string.rank_genus);case "subgenus":return L.s(R.string.rank_subgenus);case "species":return L.s(R.string.rank_species);case "subspecies":return L.s(R.string.rank_subspecies);case "variety":return L.s(R.string.rank_variety);default:return rank.isEmpty()?L.s(R.string.taxa):rank;}}
+}
