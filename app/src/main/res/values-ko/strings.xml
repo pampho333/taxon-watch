@@ -185,4 +185,16 @@
  <string name="no_location">위치 정보 없음</string>
  <string name="no_date">날짜 정보 없음</string>
  <string name="tarantulas">타란툴라과</string>
+ <string name="waiting_connection">인터넷 연결을 기다리고 있습니다. 연결이 복구되면 Android가 허용하는 시점에 놓친 조회를 이어갑니다.</string>
+ <string name="latest_first">최신순</string>
+ <string name="group_by_taxon">분류군별</string>
+ <string name="grouping_help">최신 80건을 선택한 분류군 중 가장 세부적인 분류군별로 묶습니다. 해당하는 분류군은 각 기록에 표시합니다.</string>
+ <string name="taxon_color">분류군 색상</string>
+ <string name="change_color">색상 선택</string>
+ <string name="color_for_taxon">%1$s 색상 선택</string>
+ <string name="select_color">%1$s 선택</string>
+ <string name="hex_color">색상 코드 (HEX)</string>
+ <string name="save_color">저장</string>
+ <string name="invalid_color">예: #74AC00처럼 6자리 색상 코드를 입력해 주세요.</string>
+ <string name="color_help">색상표에서 고르거나 색상 코드를 입력하세요. 기록 화면에 이 분류군을 표시하는 데 사용합니다.</string>
 </resources>

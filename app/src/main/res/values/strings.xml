@@ -185,4 +185,16 @@
  <string name="no_location">Location unavailable</string>
  <string name="no_date">Date unavailable</string>
  <string name="tarantulas">Tarantulas</string>
+ <string name="waiting_connection">Waiting for internet. The missed check will resume when Android allows it.</string>
+ <string name="latest_first">Latest first</string>
+ <string name="group_by_taxon">By taxon</string>
+ <string name="grouping_help">The latest 80 records are grouped by the most specific watched taxon. Matching taxa are shown on each record.</string>
+ <string name="taxon_color">Taxon color</string>
+ <string name="change_color">Choose color</string>
+ <string name="color_for_taxon">Choose color for %1$s</string>
+ <string name="select_color">Select %1$s</string>
+ <string name="hex_color">Color code (HEX)</string>
+ <string name="save_color">Save</string>
+ <string name="invalid_color">Enter six hexadecimal digits, for example #74AC00.</string>
+ <string name="color_help">Choose a swatch or enter a color code. This color marks the taxon in your records.</string>
 </resources>

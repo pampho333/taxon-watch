@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.7.0 — 2026-12-02
+
+- Keep failed offline scans pending and resume their saved cursor through one persisted, network-constrained Android job. Do not issue offline API retries; HTTP errors with usable connectivity wait for normal polling.
+- Coalesce recovery requests and successful checks that overlap within 30 seconds. Track periodic and recovery job cancellation independently.
+- Add a persistent per-taxon color picker with ten swatches and custom six-digit HEX colors.
+- Add Latest first / By taxon feed modes, matching taxon color labels and deterministic grouping of overlapping records under the most specific watched taxon.
+- Preserve existing settings, observations and alert deduplication through database v4 migration; add English/Korean UI strings and regression tests.
+- VersionCode 8; same signing certificate as 1.6.0. Device/Doze testing remains necessary.
+
+
 ## 1.6.0 — 2026-10-24
 
 - Add English and Korean resources with Follow system, English and Korean language options.

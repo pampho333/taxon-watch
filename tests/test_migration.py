@@ -39,13 +39,20 @@ assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
 print('Passed: v1 data/settings migration, overlap deduplication, baseline promotion, removal scope, stale scan isolation, foreign keys.')
 
 # v2 -> v3 retains selected taxa, existing visible records and all alert settings.
-country_sql=sqls(source.split('private void createCountry(SQLiteDatabase d){',1)[1].split('@Override public void onUpgrade',1)[0])
+country_sql=sqls(source.split('private void createCountry(SQLiteDatabase d){',1)[1].split('private void createRecoveryColors',1)[0])
 before_state=db.execute('SELECT enabled,interval_min,started,last_check,baseline FROM state').fetchone()
 before_watches=db.execute('SELECT * FROM watches').fetchall()
 for sql in country_sql:db.execute(sql)
 assert db.execute('SELECT country_id,country_name,scope_revision FROM state').fetchone()==(0,'전 세계',0)
 assert db.execute('SELECT enabled,interval_min,started,last_check,baseline FROM state').fetchone()==before_state
 assert db.execute('SELECT * FROM watches').fetchall()==before_watches
+# v3 -> v4 preserves cursors, existing colors/settings and notification state.
+recovery_sql=sqls(source.split('private void createRecoveryColors(SQLiteDatabase d){',1)[1].split('@Override public void onUpgrade',1)[0])
+before_v4=db.execute('SELECT * FROM watches').fetchall()
+for sql in recovery_sql:db.execute(sql)
+assert [row[:-1] for row in db.execute('SELECT * FROM watches')]==before_v4
+assert db.execute('SELECT recovery_pending FROM state').fetchone()==(0,)
+assert all(row[0]==0 for row in db.execute('SELECT color FROM watches'))
 # Reuse the actual bound SQL from the application's country transaction.
 change=source.split('public boolean setCountry(',1)[1].split('public boolean currentScope',1)[0]
 statements=re.findall(r'd\.execSQL\("([^"\\]*(?:\\.[^"\\]*)*)"',change)
@@ -75,6 +82,35 @@ for country_id,name,revision in [(6967,'태국',1),(6737,'일본',2),(0,'전 세
 assert db.execute('PRAGMA foreign_key_check').fetchall()==[]
 # Fresh install follows both migrations with the same default global scope.
 fresh=sqlite3.connect(':memory:')
-for sql in sqls(initial)+sqls(migration)+country_sql:fresh.execute(sql)
+for sql in sqls(initial)+sqls(migration)+country_sql+recovery_sql:fresh.execute(sql)
 assert fresh.execute('SELECT country_id,country_name,scope_revision FROM state').fetchone()==(0,'전 세계',0)
 print('Passed: v2→v3 settings/data preservation, fresh install, country/world switching, pending clearance, cursor reset, same-time stale finish/error rejection.')
+
+# Recovery state never advances the successful cursor; stale country work cannot change it.
+recovery=source.split('public void recovery(',1)[1].split('public void interval',1)[0]
+recovery_stmt=re.search(r'execSQL\("([^"\\]+)"',recovery).group(1)
+revision=db.execute('SELECT scope_revision FROM state').fetchone()[0]
+last=db.execute('SELECT last_check FROM state').fetchone()[0]
+watch_before=db.execute('SELECT last_check,scan_since,scan_start,scan_above FROM watches').fetchall()
+assert db.execute(recovery_stmt,(1,revision-1)).rowcount==0
+assert db.execute(recovery_stmt,(1,revision)).rowcount==1
+assert db.execute('SELECT last_check,recovery_pending FROM state').fetchone()==(last,1)
+assert db.execute('SELECT last_check,scan_since,scan_start,scan_above FROM watches').fetchall()==watch_before
+# Country changes clear pending recovery but retain the selected color.
+db.execute('UPDATE watches SET color=?',(0xff2676d9,))
+for sql,args in zip(statements,[(6967,'Thailand'),(),(),(11000,)]):db.execute(sql,args)
+assert db.execute('SELECT recovery_pending FROM state').fetchone()==(0,)
+assert db.execute('SELECT color FROM watches').fetchone()==(0xff2676d9,)
+db.execute('UPDATE state SET enabled=0')
+assert db.execute(recovery_stmt,(1,revision+1)).rowcount==0
+# Membership lookup supplies every matching watch without multiplying observation rows.
+db.execute("INSERT INTO watches(taxon_id,name,rank,started) VALUES(47424,'Theraphosidae','family',11000)")
+keys=[r[0] for r in db.execute('SELECT id FROM watches')]
+for key in keys:db.execute('INSERT OR IGNORE INTO observation_watches VALUES(11,?)',(key,))
+member_query=re.search(r'rawQuery\("(SELECT o.data,o.unread,[^"\\]+)"',source).group(1)
+row=db.execute(member_query+'1=1 ORDER BY o.created DESC,o.id DESC LIMIT 500').fetchall()
+assert len(row)==3
+assert set(map(int,next(r[2] for r in row if r[2]).split(',')))==set(keys)
+assert fresh.execute('SELECT recovery_pending FROM state').fetchone()==(0,)
+assert fresh.execute('SELECT color FROM watches').fetchone()==(0,)
+print('Passed: v3→v4 preservation, durable recovery and cursor retention, stale/paused recovery guards, color retention, overlapping feed memberships.')
