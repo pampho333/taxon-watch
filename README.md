@@ -2,7 +2,7 @@
 
 An independent Android app that alerts you when new observations of selected taxa are uploaded to iNaturalist.
 
-**English and Korean · Android 8.0+ · Version 1.7.0**
+**English and Korean · Android 8.0+ · Version 1.7.1**
 
 [한국어 안내](README.ko.md)
 
@@ -15,7 +15,7 @@ An independent Android app that alerts you when new observations of selected tax
 - Light, dark and system themes with neutral backgrounds and iNaturalist green accents.
 - Search saved observations by scientific name, place or observer, and mark records as read.
 - Open observations in a compatible iNaturalist app, with a web-link fallback.
-- Choose a color for each taxon from ten swatches or enter a six-digit HEX color.
+- Choose a color for each taxon with a draggable color field, rainbow hue slider, ten presets or HEX input.
 - Switch between **Latest first** and **By taxon** in Records.
 - Resume a missed check after internet connectivity returns, without repeated offline API requests.
 - Background checks every 15 minutes, 30 minutes, 1 hour or 3 hours.
@@ -24,7 +24,7 @@ Native Android views, SQLite and JobScheduler. No WebView, separate monitoring s
 
 ## Install and start
 
-1. Download `TaxonWatch-1.7.0.apk` from the release assets and open it on your Android device. Allow installation from the app used to open the APK if Android asks.
+1. Download `TaxonWatch-1.7.1.apk` from the release assets and open it on your Android device. Allow installation from the app used to open the APK if Android asks.
 2. Existing users: install over the current app. Do not uninstall first if you want to keep records and settings.
 3. Open **Taxa → Find and add taxa**, search for a scientific or common name, and tap **Add**. You can remove the initial Theraphosidae selection.
 4. Choose **Settings → Country**. Selecting **Worldwide** removes the country restriction.
@@ -42,7 +42,7 @@ Country filtering uses iNaturalist place IDs and country boundaries, not the obs
 
 ## Colors and grouping
 
-Open **Taxa → Choose color** beside a watched taxon. The chosen color stays on the device and appears alongside the taxon name on matching records in both themes. New taxa receive an unused preset when one is available. Choosing a color does not change filters, unread status or notification history.
+Open **Taxa → Choose color** beside a watched taxon. Drag across the color field to select saturation and brightness, and use the rainbow slider for hue. The original/selected previews and HEX input stay in sync. **Adjust saturation and brightness** opens native sliders for precise or accessibility-based input. Tap the original preview to restore it; **Save** applies the selection and **Cancel** leaves the saved color unchanged. The chosen color stays on the device and appears alongside the taxon name on matching records in both themes. New taxa receive an unused preset when one is available. Choosing a color does not change filters, unread status or notification history.
 
 **Records → By taxon** groups the latest 80 records by the most specific matching watched taxon, preserving newest-first order inside each group. Overlapping records appear once, with all matching watched taxa labeled. The group preference persists, and search and unread filtering still apply. **Latest first** returns to chronological order.
 
@@ -81,21 +81,21 @@ bash build.sh
 bash test.sh
 ```
 
-Output: `build/TaxonWatch-1.7.0.apk`.
+Output: `build/TaxonWatch-1.7.1.apk`.
 
-Package: `org.traveler.therawatch`. VersionCode: **8**. MinSdk: **26**. TargetSdk: **35**. The project builds with Android SDK tools directly; Gradle and AndroidX are not required.
+Package: `org.traveler.therawatch`. VersionCode: **9**. MinSdk: **26**. TargetSdk: **35**. The project builds with Android SDK tools directly; Gradle and AndroidX are not required.
 
 The original private signing key is not included. A build signed with a different key cannot update the existing signed app in place.
 
 ## Validation
 
 - Android resource/Java compilation, D8 and APK v2/v3 signature verification.
-- Same signing certificate and package identity as 1.6.0.
-- 197 complete English/Korean string pairs with matching format arguments.
+- Same signing certificate and package identity as 1.7.0.
+- 206 complete English/Korean string pairs with matching format arguments.
 - Host tests for language selection/fallback, country labels, country-filtered pagination, stale responses, SQLite migrations, alert policy, color parsing and grouping.
 - The production Engine and Scheduler run against deterministic host adapters to check offline waiting, recovery coalescing in both orders, pagination resumption, HTTP failures, pause/restart and cancellation. These adapters do not emulate Android scheduling.
 
-The 1.7.0 UI and background notifications have not been run on a physical Android device or emulator in this build environment. Host tests and a successful build do not replace device testing.
+The 1.7.1 UI and background notifications have not been run on a physical Android device or emulator in this build environment. Host tests and a successful build do not replace device testing.
 
 See [CHANGELOG.md](CHANGELOG.md) for release history.
 

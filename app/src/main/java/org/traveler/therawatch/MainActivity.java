@@ -223,26 +223,7 @@ public class MainActivity extends Activity {
   LinearLayout label=row();View dot=new View(this);dot.setBackground(shape(watch.color,colors.outline,6));label.addView(dot,lp(dp(12),dp(12)));
   TextView name=text(watch.name,heading?17:12,heading?colors.ink:colors.muted,heading);LinearLayout.LayoutParams p=lp(0,-2);p.weight=1;p.leftMargin=dp(8);label.addView(name,p);return label;
  }
- private void colorPicker(Store.Watch watch){
-  LinearLayout body=vertical();body.setPadding(dp(20),dp(10),dp(20),dp(8));
-  body.addView(text(L.s(R.string.color_help),13,colors.muted,false));gap(body,14);
-  final int[] selected={watch.color};LinearLayout preview=taxonLabel(watch,true);body.addView(preview);gap(body,12);
-  EditText hex=new EditText(this);hex.setSingleLine();hex.setTextSize(16);hex.setTextColor(colors.ink);hex.setHintTextColor(colors.muted);hex.setHint("#74AC00");hex.setContentDescription(L.s(R.string.hex_color));hex.setInputType(android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS|android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);hex.setText(TaxonColors.hex(watch.color));
-  for(int rowIndex=0;rowIndex<2;rowIndex++){
-   LinearLayout palette=row();
-   for(int column=0;column<5;column++){
-    final int color=TaxonColors.PALETTE[rowIndex*5+column];FrameLayout option=new FrameLayout(this);option.setMinimumHeight(dp(48));option.setFocusable(true);option.setClickable(true);option.setContentDescription(L.s(R.string.select_color,TaxonColors.hex(color)));option.setBackground(touch(Color.TRANSPARENT,0,8));
-    View swatch=new View(this);swatch.setBackground(shape(color,colors.outline,16));option.addView(swatch,new FrameLayout.LayoutParams(dp(32),dp(32),Gravity.CENTER));LinearLayout.LayoutParams item=lp(0,dp(48));item.weight=1;palette.addView(option,item);
-    option.setOnClickListener(v->hex.setText(TaxonColors.hex(color)));
-   }
-   body.addView(palette,lp(-1,-2));
-  }
-  gap(body,12);body.addView(text(L.s(R.string.hex_color),12,colors.muted,false));body.addView(hex,lp(-1,-2));
-  hex.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int f){}public void afterTextChanged(Editable e){}public void onTextChanged(CharSequence value,int start,int before,int count){try{selected[0]=TaxonColors.parse(value.toString());preview.getChildAt(0).setBackground(shape(selected[0],colors.outline,6));hex.setError(null);}catch(IllegalArgumentException ignored){}}});
-  ScrollView scroller=new ScrollView(this);scroller.addView(body);
-  AlertDialog dialog=new AlertDialog.Builder(this).setTitle(L.s(R.string.taxon_color)).setView(scroller).setNegativeButton(L.s(R.string.cancel),null).setPositiveButton(L.s(R.string.save_color),null).create();
-  dialog.setOnShowListener(d->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{try{int chosen=TaxonColors.parse(hex.getText().toString());store.color(watch.key,chosen);dialog.dismiss();reload();}catch(IllegalArgumentException e){hex.setError(L.s(R.string.invalid_color));}}));dialog.show();
- }
+ private void colorPicker(Store.Watch watch){ColorPickerDialog.show(this,colors,watch.color,color->{store.color(watch.key,color);reload();});}
  private void buildTaxa(){
   List<Store.Watch> selected=store.watches();heading(L.s(R.string.watched_taxa),L.s(R.string.taxa_limit,selected.size()));
   Button country=button(L.s(R.string.country_button,L.country(store.state())),false);country.setOnClickListener(v->countryPicker());content.addView(country,lp(-1,-2));gap(content,12);
@@ -266,7 +247,7 @@ public class MainActivity extends Activity {
   Button toggle=button(s.enabled?L.s(R.string.stop_alerts):L.s(R.string.start_alerts),!s.enabled);toggle.setEnabled(!busy);toggle.setOnClickListener(v->toggle());monitor.addView(toggle,lp(-1,-2));content.addView(monitor);
   section(L.s(R.string.notifications));settingRow(L.s(R.string.country),L.s(R.string.country_all_taxa,L.country(s)),()->countryPicker());settingRow(L.s(R.string.interval),intervalLabel(s.interval),()->chooseInterval());settingRow(L.s(R.string.phone_notifications),Alerts.allowed(this)?L.s(R.string.allowed):L.s(R.string.permission_needed),()->requestNotification());settingRow(L.s(R.string.test_notification),L.s(R.string.test_notification_detail),()->testNotification());settingRow(L.s(R.string.battery),L.s(R.string.battery_detail),()->batteryHelp());
   section(L.s(R.string.appearance));settingRow(L.s(R.string.language),L.languageLabels()[L.mode(this)],()->chooseLanguage());settingRow(L.s(R.string.theme),Appearance.labels()[Appearance.mode(this)],()->chooseAppearance());
-  section(L.s(R.string.about));settingRow("Taxon Watch",L.s(R.string.version,"1.7.0"),()->about());
+  section(L.s(R.string.about));settingRow("Taxon Watch",L.s(R.string.version,"1.7.1"),()->about());
   gap(content,24);content.addView(text(L.s(R.string.monitoring_help),12,colors.muted,false));
  }
  private void settingRow(String title,String value,Runnable action){
@@ -282,7 +263,7 @@ public class MainActivity extends Activity {
  private String date(long timestamp){return timestamp>0?new SimpleDateFormat(L.s(R.string.date_pattern),L.locale()).format(new Date(timestamp)):L.s(R.string.never_checked);}
  private void testNotification(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},12);else if(Alerts.allowed(this)){Alerts.test(this);toast(L.s(R.string.test_sent));}else requestNotification();}
  private void batteryHelp(){new AlertDialog.Builder(this).setTitle(L.s(R.string.battery_title)).setMessage(L.s(R.string.battery_help)).setPositiveButton(L.s(R.string.open_app_info),(a,b)->appSettings()).setNegativeButton(L.s(R.string.close),null).show();}
- private void about(){new AlertDialog.Builder(this).setTitle("Taxon Watch 1.7.0").setMessage(L.s(R.string.about_message)).setPositiveButton(L.s(R.string.ok),null).show();}
+ private void about(){new AlertDialog.Builder(this).setTitle("Taxon Watch 1.7.1").setMessage(L.s(R.string.about_message)).setPositiveButton(L.s(R.string.ok),null).show();}
  private void chooseLanguage(){new AlertDialog.Builder(this).setTitle(L.s(R.string.language)).setSingleChoiceItems(L.languageLabels(),L.mode(this),(dialog,which)->{int previous=L.mode(this);L.save(this,which);dialog.dismiss();if(which!=previous)recreate();}).setNegativeButton(L.s(R.string.close),null).show();}
  private void chooseAppearance(){new AlertDialog.Builder(this).setTitle(L.s(R.string.theme)).setSingleChoiceItems(Appearance.labels(),Appearance.mode(this),(dialog,which)->{int previous=Appearance.mode(this);Appearance.save(this,which);dialog.dismiss();if(which!=previous)recreate();}).setNegativeButton(L.s(R.string.close),null).show();}
  private void applySystemBars(){

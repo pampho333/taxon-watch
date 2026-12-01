@@ -196,5 +196,14 @@
  <string name="hex_color">Color code (HEX)</string>
  <string name="save_color">Save</string>
  <string name="invalid_color">Enter six hexadecimal digits, for example #74AC00.</string>
- <string name="color_help">Choose a swatch or enter a color code. This color marks the taxon in your records.</string>
+ <string name="color_help">Drag in the color area, then adjust the rainbow hue slider. The preview and color code update together.</string>
+ <string name="color_original">Original</string>
+ <string name="color_selected">Selected</string>
+ <string name="color_restore">Restore original color</string>
+ <string name="color_hue">Hue</string>
+ <string name="color_saturation">Saturation</string>
+ <string name="color_brightness">Brightness</string>
+ <string name="color_precise">Adjust saturation and brightness</string>
+ <string name="color_precise_hide">Hide detailed controls</string>
+ <string name="color_presets">Preset colors</string>
 </resources>

@@ -196,5 +196,14 @@
  <string name="hex_color">색상 코드 (HEX)</string>
  <string name="save_color">저장</string>
  <string name="invalid_color">예: #74AC00처럼 6자리 색상 코드를 입력해 주세요.</string>
- <string name="color_help">색상표에서 고르거나 색상 코드를 입력하세요. 기록 화면에 이 분류군을 표시하는 데 사용합니다.</string>
+ <string name="color_help">색상 영역을 드래그하고 무지개 막대에서 색조를 고르세요. 미리보기와 색상 코드가 함께 바뀝니다.</string>
+ <string name="color_original">기존 색상</string>
+ <string name="color_selected">선택 색상</string>
+ <string name="color_restore">기존 색상으로 되돌리기</string>
+ <string name="color_hue">색조</string>
+ <string name="color_saturation">채도</string>
+ <string name="color_brightness">밝기</string>
+ <string name="color_precise">채도·밝기 세부 조절</string>
+ <string name="color_precise_hide">세부 조절 접기</string>
+ <string name="color_presets">기본 색상</string>
 </resources>

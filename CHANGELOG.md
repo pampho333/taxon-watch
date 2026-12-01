@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.7.1 — 2026-12-02
+
+- Add a native visual color picker: drag the saturation/brightness field and adjust the rainbow hue slider.
+- Keep the original/selected previews, presets and HEX input synchronized; retain hue when editing black, white or gray.
+- Add expandable native saturation/brightness sliders for precise and accessible selection, plus tap-to-restore original color. Save applies changes; Cancel discards them.
+- Preserve existing records, selected colors, settings and connection recovery behavior. VersionCode 9; same signing certificate as 1.7.0.
+- Resource/Java/D8 build, signatures and existing host regressions pass. The new touch UI has not been exercised on a device or emulator in this environment.
+
 ## 1.7.0 — 2026-12-02
 
 - Keep failed offline scans pending and resume their saved cursor through one persisted, network-constrained Android job. Do not issue offline API retries; HTTP errors with usable connectivity wait for normal polling.
