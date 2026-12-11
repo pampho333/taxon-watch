@@ -188,7 +188,7 @@
  <string name="waiting_connection">인터넷 연결을 기다리고 있습니다. 연결이 복구되면 Android가 허용하는 시점에 놓친 조회를 이어갑니다.</string>
  <string name="latest_first">최신순</string>
  <string name="group_by_taxon">분류군별</string>
- <string name="grouping_help">최신 80건을 선택한 분류군 중 가장 세부적인 분류군별로 묶습니다. 해당하는 분류군은 각 기록에 표시합니다.</string>
+ <string name="grouping_help">분류군 제목을 눌러 접거나 펼칠 수 있습니다. 저장된 최신 500건을 기준으로 하며 겹치는 기록은 선택한 분류군 중 가장 세부적인 분류군에 표시합니다.</string>
  <string name="taxon_color">분류군 색상</string>
  <string name="change_color">색상 선택</string>
  <string name="color_for_taxon">%1$s 색상 선택</string>
@@ -206,4 +206,24 @@
  <string name="color_precise">채도·밝기 세부 조절</string>
  <string name="color_precise_hide">세부 조절 접기</string>
  <string name="color_presets">기본 색상</string>
+ <string name="collapse_all">모두 접기</string>
+ <string name="expand_all">모두 펼치기</string>
+ <string name="collapse_group">접기</string>
+ <string name="expand_group">펼치기</string>
+ <string name="group_count">%1$d건 · 미확인 %2$d건</string>
+ <string name="collapse_taxon_accessible">%1$s, %2$d건 접기</string>
+ <string name="expand_taxon_accessible">%1$s, %2$d건 펼치기</string>
+ <string name="group_expanded">펼쳐짐</string>
+ <string name="group_collapsed">접힘</string>
+ <string name="group_empty">현재 필터에 해당하는 이 그룹의 기록이 없습니다.</string>
+ <string name="group_limit">이 그룹의 %2$d건 중 최신 %1$d건을 표시합니다. 검색어로 결과를 좁힐 수 있습니다.</string>
+ <string name="group_more">더 보기</string>
+ <string name="check_updates">업데이트 확인</string>
+ <string name="update_check_detail">앱을 열 때 하루 한 번 자동 확인합니다. 눌러서 지금 확인할 수 있습니다.</string>
+ <string name="checking_updates">GitHub에서 새 버전을 확인하고 있습니다…</string>
+ <string name="update_available">GitHub에 %1$s 버전이 있습니다</string>
+ <string name="opening_update">새 버전 %1$s의 GitHub 릴리스를 엽니다</string>
+ <string name="no_app_update">설치 가능한 새 버전이 없습니다. 현재 버전: %1$s</string>
+ <string name="update_check_failed">새 버전을 확인하지 못했습니다. 나중에 다시 시도하거나 GitHub 릴리스 목록을 열어 보세요.</string>
+ <string name="open_releases">GitHub 릴리스 열기</string>
 </resources>

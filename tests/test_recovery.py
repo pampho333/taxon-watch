@@ -26,17 +26,17 @@ public class Network {public NetworkCapabilities caps=new NetworkCapabilities();
 'org/json/JSONObject.java': 'package org.json;public class JSONObject {int count;public JSONObject(String body){count=Integer.parseInt(body);}public JSONArray getJSONArray(String key){return new JSONArray(count);}}',
 'org/traveler/therawatch/WatchJob.java': 'package org.traveler.therawatch;public class WatchJob {}',
 'org/traveler/therawatch/L.java': 'package org.traveler.therawatch;public class L {public static String s(int id,Object... args){return "message-"+id;}}',
-'org/traveler/therawatch/Alerts.java': 'package org.traveler.therawatch;public class Alerts {public static void deliver(android.content.Context c,Store s,long revision){}}',
+'org/traveler/therawatch/Alerts.java': 'package org.traveler.therawatch;public class Alerts {public static int delivered;public static void deliver(android.content.Context c,Store s,long revision){if(s.currentScope(revision)&&s.state().enabled){delivered+=Store.pending;Store.pending=0;}}}',
 'org/traveler/therawatch/Store.java': '''package org.traveler.therawatch;import java.util.*;
 public class Store implements AutoCloseable {
  public static class State {public boolean enabled=true,recoveryPending;public int interval=15;public long scopeRevision,lastCheck=1234;public String error="";}
  public static class Watch {public long key=1,started=1000,lastCheck=1234,scanStart,scanAbove,taxonId=47424,countryId,scopeRevision;public boolean baseline=true;public String name="Theraphosidae",scanSince="",error="";}
- static State saved;static List<Watch> rows;static int inserted;static void reset(){saved=new State();rows=new ArrayList<>();rows.add(new Watch());inserted=0;}
+ static State saved;static List<Watch> rows;static int inserted,pending;static Runnable afterInsert;static void reset(){saved=new State();rows=new ArrayList<>();rows.add(new Watch());inserted=0;pending=0;afterInsert=null;Alerts.delivered=0;}
  public Store(android.content.Context c){}public void close(){}public State state(){return saved;}public List<Watch>watches(){return new ArrayList<>(rows);}public Watch watch(long id){for(Watch w:rows)if(w.key==id)return w;return null;}
  public static boolean sameWatch(Watch a,Watch b){return a!=null&&a.key==b.key&&a.started==b.started&&a.scopeRevision==b.scopeRevision;}
  public boolean needsBaseline(){for(Watch w:rows)if(!w.baseline)return true;return false;}public boolean currentScope(long revision){return saved.scopeRevision==revision;}public void recovery(boolean pending,long revision){if(currentScope(revision)&&saved.enabled)saved.recoveryPending=pending;}public void error(String s,long revision){if(currentScope(revision))saved.error=s;}
  public void beginScan(Watch w,long now){if(w.scanStart==0){w.scanStart=now;w.scanSince="2026-11-29";w.scanAbove=0;}}
- public int insert(org.json.JSONArray array,boolean baseline,Watch w){inserted+=array.length();w.scanAbove+=array.length();return array.length();}
+ public int insert(org.json.JSONArray array,boolean baseline,Watch w){inserted+=array.length();w.scanAbove+=array.length();if(!baseline&&saved.enabled)pending+=array.length();if(afterInsert!=null)afterInsert.run();return array.length();}
  public void finishWatch(Watch w,long now){w.lastCheck=w.scanStart>0?w.scanStart:now;w.scanStart=0;w.scanAbove=0;w.scanSince="";w.baseline=true;}
  public void watchError(Watch w,String e){w.error=e;}public void success(long now,long revision){if(currentScope(revision)){saved.lastCheck=now;saved.error="";saved.recoveryPending=false;}}
 }''',
@@ -63,7 +63,15 @@ public class RecoveryTest {
   Store.rows.clear();Scheduler.ensure(c,false);ok(c.jobs.jobs.isEmpty(),"removing last taxon cancels jobs");
   c=reset();net=c.connectivity.active;net.responses.add(3);net.beforeResponse=()->Store.saved.scopeRevision++;check(c,false);ok(Store.inserted==0&&Store.saved.lastCheck==1234,"country change rejects stale response");
   c=reset();Store.saved.recoveryPending=true;try{Engine.check(c,new AtomicBoolean(true),true,c.connectivity.active,true);throw new AssertionError("cancellation ignored");}catch(InterruptedException expected){}ok(Store.saved.recoveryPending&&c.connectivity.active.requests==0,"cancelled recovery preserves pending state");
-  System.out.println("Passed: real Engine/Scheduler offline waiting, one-shot recovery, coalescing, cursor resume, HTTP backoff policy, pause/restart, stale scope and cancellation.");
+  c=reset();net=c.connectivity.active;net.responses.add(200);AtomicBoolean stopped=new AtomicBoolean();Store.afterInsert=()->stopped.set(true);
+  try{Engine.check(c,stopped,false,net,true);throw new AssertionError("page cancellation ignored");}catch(InterruptedException expected){}
+  ok(Alerts.delivered==200&&Store.pending==0&&net.requests==1,"interruption after saving a page still delivers without a second network request");
+  ok(Store.rows.get(0).lastCheck==1234&&Store.rows.get(0).scanAbove==200,"delivery must not advance interrupted scan success point");
+  c=reset();Store.pending=3;c.connectivity.active.caps.validated=false;check(c,false);ok(Alerts.delivered==3&&c.connectivity.active.requests==0,"offline exit drains already saved alerts without polling");
+  c=reset();Store.pending=2;Store.saved.lastCheck=System.currentTimeMillis();check(c,false);ok(Alerts.delivered==2&&c.connectivity.active.requests==0,"coalesced scan must not strand pending alerts");
+  c=reset();Store.pending=2;Store.saved.enabled=false;check(c,false);ok(Alerts.delivered==0&&Store.pending==2,"pause prevents final delivery");
+  c=reset();net=c.connectivity.active;net.responses.add(1);Store.afterInsert=()->Store.saved.scopeRevision++;check(c,false);ok(Alerts.delivered==0,"scope guard also applies to final delivery");
+  System.out.println("Passed: interrupted/offline/coalesced notification delivery; real Engine/Scheduler offline waiting, one-shot recovery, coalescing, cursor resume, HTTP backoff policy, pause/restart, stale scope and cancellation.");
  }
 }'''
 }

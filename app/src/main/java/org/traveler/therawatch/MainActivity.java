@@ -25,7 +25,7 @@ public class MainActivity extends Activity {
  @Override protected void attachBaseContext(Context base){super.attachBaseContext(L.wrap(base));}
  private Appearance colors;
  private Store store;
- private final ExecutorService work=Executors.newSingleThreadExecutor(), images=Executors.newFixedThreadPool(3), taxaWork=Executors.newSingleThreadExecutor();
+ private final ExecutorService work=Executors.newSingleThreadExecutor(), images=Executors.newFixedThreadPool(3), taxaWork=Executors.newSingleThreadExecutor(),updateWork=Executors.newSingleThreadExecutor();
  private final android.util.LruCache<String,Bitmap> cache=new android.util.LruCache<String,Bitmap>(6*1024*1024){@Override protected int sizeOf(String k,Bitmap b){return b.getByteCount();}};
  private LinearLayout root,content,list,nav;
  private View bottomInset;
@@ -34,8 +34,9 @@ public class MainActivity extends Activity {
  private TextView feedStatus,feedDetail,scopeText,errorText,permissionText;
  private Button allTab,newTab,latestTab,groupTab;
  private boolean grouped=false;
+ private final Set<String> collapsedTaxa=new HashSet<>();
  private int page=0;
- private boolean busy=false,refreshPending=false,onlyNew=false,registered=false;
+ private boolean busy=false,refreshPending=false,onlyNew=false,registered=false,resumed=false;
  private String search="";
  private final int[] scrollPositions=new int[3];
  private volatile int generation=0;
@@ -51,6 +52,7 @@ public class MainActivity extends Activity {
    int[] positions=saved.getIntArray("scrolls");if(positions!=null&&positions.length==3)System.arraycopy(positions,0,scrollPositions,0,3);
   }
   grouped=getPreferences(MODE_PRIVATE).getBoolean("group_taxa",false);
+  collapsedTaxa.addAll(getPreferences(MODE_PRIVATE).getStringSet("collapsed_taxa",Collections.emptySet()));
   store=new Store(this);Alerts.channel(this);
   if(Build.VERSION.SDK_INT>=33)registerReceiver(updates,new IntentFilter(Engine.UPDATED),Context.RECEIVER_NOT_EXPORTED);
   else registerReceiver(updates,new IntentFilter(Engine.UPDATED));
@@ -60,13 +62,14 @@ public class MainActivity extends Activity {
   if(Build.VERSION.SDK_INT>=33)getOnBackInvokedDispatcher().registerOnBackInvokedCallback(android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,()->{if(page!=0)selectPage(0);else finish();});
   if(store.needsBaseline())refresh(false);
  }
- @Override protected void onResume(){super.onResume();if(colors!=null&&colors.dark!=Appearance.isDark(this)){recreate();return;}if(store!=null)reload();}
+ @Override protected void onResume(){super.onResume();resumed=true;if(colors!=null&&colors.dark!=Appearance.isDark(this)){recreate();return;}if(store!=null){reload();checkUpdates(false);}}
+ @Override protected void onPause(){resumed=false;super.onPause();}
  @Override protected void onSaveInstanceState(Bundle out){
   if(scroll!=null)scrollPositions[page]=scroll.getScrollY();
   out.putInt("page",page);out.putBoolean("onlyNew",onlyNew);out.putString("search",search);out.putIntArray("scrolls",scrollPositions);
   super.onSaveInstanceState(out);
  }
- @Override protected void onDestroy(){if(registered)unregisterReceiver(updates);work.shutdown();taxaWork.shutdownNow();images.shutdownNow();if(store!=null)store.close();super.onDestroy();}
+ @Override protected void onDestroy(){if(registered)unregisterReceiver(updates);work.shutdown();updateWork.shutdown();taxaWork.shutdownNow();images.shutdownNow();if(store!=null)store.close();super.onDestroy();}
  @Override public void onBackPressed(){if(page!=0){selectPage(0);return;}super.onBackPressed();}
 
  private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
@@ -180,20 +183,25 @@ public class MainActivity extends Activity {
    empty.addView(text(!search.isEmpty()?L.s(R.string.try_another_query):onlyNew?L.s(R.string.new_records_hint):L.s(R.string.empty_hint),14,colors.muted,false));
    gap(empty,18);Button action=button(store.watches().isEmpty()?L.s(R.string.add_taxon):L.s(R.string.check_now),true);action.setEnabled(!busy);action.setOnClickListener(v->{if(store.watches().isEmpty())taxonPicker();else refresh(true);});empty.addView(action,lp(-2,-2));list.addView(empty);return;
   }
-  int limit=Math.min(rows.size(),80);List<Store.Watch> watches=store.watches();
-  List<JSONObject> visible=new ArrayList<>(rows.subList(0,limit));
+  List<Store.Watch> watches=store.watches();
   if(grouped){
-   list.addView(text(L.s(R.string.grouping_help),12,colors.muted,false));gap(list,8);
-   // Stable sort retains newest-first order within each group; cap applies before grouping.
-   Collections.sort(visible,(a,b)->Long.compare(primaryKey(a,watches),primaryKey(b,watches)));
+   list.addView(text(L.s(R.string.grouping_help),12,colors.muted,false));gap(list,10);
+   LinearLayout actions=row();Button collapse=button(L.s(R.string.collapse_all),false),expand=button(L.s(R.string.expand_all),false);
+   LinearLayout.LayoutParams cp=lp(0,-2);cp.weight=1;actions.addView(collapse,cp);LinearLayout.LayoutParams ep=lp(0,-2);ep.weight=1;ep.leftMargin=dp(8);actions.addView(expand,ep);list.addView(actions,lp(-1,-2));
+   collapse.setOnClickListener(v->collapseAll(true));expand.setOnClickListener(v->collapseAll(false));
+   // Group all candidates before limiting each group, so a busy taxon cannot hide the next one.
+   Map<Long,List<JSONObject>> groups=FeedGroups.group(watches,rows,record->matches(record,watches));
+   for(Store.Watch watch:watches)addTaxonGroup(watch,groups.get(watch.key),watches,gen);
+   gap(list,18);list.addView(text(L.s(R.string.photo_source),11,colors.muted,false));
+  }else{
+   int limit=Math.min(rows.size(),80);for(int i=0;i<limit;i++){JSONObject record=rows.get(i);list.addView(observationRow(record,matches(record,watches),gen),lp(-1,-2));divider(list);}
+   gap(list,18);list.addView(text(rows.size()>limit?L.s(R.string.recent_limit):L.s(R.string.photo_source),11,colors.muted,false));
   }
-  long groupKey=Long.MIN_VALUE;
-  for(JSONObject o:visible){
-   List<Store.Watch> matches=matches(o,watches);Store.Watch primary=FeedGroups.primary(matches);
-   if(grouped&&primary!=null&&primary.key!=groupKey){groupKey=primary.key;gap(list,22);list.addView(taxonLabel(primary,true));gap(list,6);divider(list);}
+ }
+ private View observationRow(JSONObject o,List<Store.Watch> members,int gen){
    boolean fresh=o.optBoolean("unread");
    LinearLayout record=vertical();record.setPadding(0,dp(18),0,dp(16));record.setBackground(touch(Color.TRANSPARENT,0,6));record.setFocusable(true);record.setOnClickListener(v->openObservation(o.optLong("id")));
-   for(Store.Watch match:matches){record.addView(taxonLabel(match,false));gap(record,7);}
+   for(Store.Watch match:members){record.addView(taxonLabel(match,false));gap(record,7);}
    LinearLayout top=row();top.setGravity(Gravity.TOP);
    FrameLayout photoBox=new FrameLayout(this);photoBox.setBackground(shape(colors.placeholder,0,8));photoBox.setClipToOutline(true);
    ImageView image=new ImageView(this);image.setScaleType(ImageView.ScaleType.CENTER);image.setImageDrawable(new UiIcon(UiIcon.PHOTO,colors.muted));image.setPadding(dp(27),dp(27),dp(27),dp(27));image.setContentDescription(L.s(R.string.observation_photo,L.name(o)));
@@ -208,9 +216,39 @@ public class MainActivity extends Activity {
    String grade=o.optString("grade");grade="research".equals(grade)?L.s(R.string.research_grade):"needs_id".equals(grade)?L.s(R.string.needs_id):L.s(R.string.casual_grade);
    record.addView(text(grade+(o.optBoolean("captive")?L.s(R.string.captive_suffix):"")+(o.optBoolean("obscured")?L.s(R.string.obscured_suffix):"")+L.s(R.string.view_observation_suffix),11,colors.muted,false));
    if(!o.optString("credit").isEmpty()){gap(record,6);TextView credit=text(o.optString("credit"),11,colors.muted,false);record.addView(credit);}
-   list.addView(record,lp(-1,-2));divider(list);
-  }
-  gap(list,18);list.addView(text(rows.size()>limit?L.s(R.string.recent_limit):L.s(R.string.photo_source),11,colors.muted,false));
+   return record;
+ }
+ private void saveCollapsed(){getPreferences(MODE_PRIVATE).edit().putStringSet("collapsed_taxa",new HashSet<>(collapsedTaxa)).apply();}
+ private void collapseAll(boolean collapse){
+  for(Store.Watch watch:store.watches()){String key=String.valueOf(watch.taxonId);if(collapse)collapsedTaxa.add(key);else collapsedTaxa.remove(key);}
+  saveCollapsed();renderList();
+ }
+ private void addTaxonGroup(Store.Watch watch,List<JSONObject> records,List<Store.Watch> watches,int gen){
+  String key=String.valueOf(watch.taxonId);gap(list,16);
+  LinearLayout header=row();header.setMinimumHeight(dp(64));header.setPadding(dp(12),dp(12),dp(12),dp(12));header.setBackground(touch(colors.secondary,0,8));header.setFocusable(true);header.setClickable(true);
+  LinearLayout names=vertical();names.addView(taxonLabel(watch,true));gap(names,6);int unread=0;for(JSONObject record:records)if(record.optBoolean("unread"))unread++;
+  names.addView(text(L.s(R.string.group_count,records.size(),unread),12,colors.muted,false));weight(header,names);
+  TextView action=text("",12,colors.muted,false);action.setPadding(dp(10),0,dp(6),0);header.addView(action,lp(-2,-2));
+  ImageView arrow=new ImageView(this);arrow.setImageDrawable(new UiIcon(UiIcon.CHEVRON,colors.muted));header.addView(arrow,lp(dp(20),dp(20)));
+  // Expose one button with its action, rather than several separate child labels.
+  names.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);action.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);arrow.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+  header.setAccessibilityDelegate(new View.AccessibilityDelegate(){@Override public void onInitializeAccessibilityNodeInfo(View host,android.view.accessibility.AccessibilityNodeInfo info){super.onInitializeAccessibilityNodeInfo(host,info);info.setClassName(Button.class.getName());}});
+  list.addView(header,lp(-1,-2));LinearLayout body=vertical();list.addView(body,lp(-1,-2));final boolean[] built={false};
+  Runnable update=()->{
+   boolean open=!collapsedTaxa.contains(key);action.setText(L.s(open?R.string.collapse_group:R.string.expand_group));arrow.setRotation(open?90:0);
+   header.setContentDescription(L.s(open?R.string.collapse_taxon_accessible:R.string.expand_taxon_accessible,watch.name,records.size()));
+   if(Build.VERSION.SDK_INT>=30)header.setStateDescription(L.s(open?R.string.group_expanded:R.string.group_collapsed));
+   if(open&&!built[0]){
+    built[0]=true;int limit=Math.min(records.size(),80);
+    if(records.isEmpty()){TextView empty=text(L.s(R.string.group_empty),13,colors.muted,false);empty.setPadding(dp(12),dp(16),dp(12),dp(16));body.addView(empty);}
+    LinearLayout recordList=vertical();body.addView(recordList,lp(-1,-2));Button more=button(L.s(R.string.group_more),false);body.addView(more,lp(-1,-2));
+    final int[] shown={0};Runnable showMore=()->{int end=Math.min(shown[0]+20,limit);for(int i=shown[0];i<end;i++){JSONObject record=records.get(i);recordList.addView(observationRow(record,matches(record,watches),gen),lp(-1,-2));divider(recordList);}shown[0]=end;more.setVisibility(end<limit?View.VISIBLE:View.GONE);
+     if(end==limit&&records.size()>limit){gap(recordList,10);recordList.addView(text(L.s(R.string.group_limit,limit,records.size()),12,colors.muted,false));}
+    };more.setOnClickListener(v->showMore.run());showMore.run();
+   }
+   body.setVisibility(open?View.VISIBLE:View.GONE);
+  };
+  header.setOnClickListener(v->{if(collapsedTaxa.contains(key))collapsedTaxa.remove(key);else collapsedTaxa.add(key);saveCollapsed();update.run();});update.run();
  }
  private void setGrouping(boolean value){grouped=value;getPreferences(MODE_PRIVATE).edit().putBoolean("group_taxa",value).apply();tabStyle(latestTab,!grouped);tabStyle(groupTab,grouped);scrollPositions[0]=0;renderList();}
  private List<Store.Watch> matches(JSONObject record,List<Store.Watch> watches){
@@ -218,7 +256,7 @@ public class MainActivity extends Activity {
   if(ids!=null)for(Store.Watch w:watches)for(int i=0;i<ids.length();i++)if(ids.optLong(i)==w.key){out.add(w);break;}
   return out;
  }
- private long primaryKey(JSONObject record,List<Store.Watch> watches){Store.Watch w=FeedGroups.primary(matches(record,watches));return w==null?Long.MAX_VALUE:w.key;}
+
  private LinearLayout taxonLabel(Store.Watch watch,boolean heading){
   LinearLayout label=row();View dot=new View(this);dot.setBackground(shape(watch.color,colors.outline,6));label.addView(dot,lp(dp(12),dp(12)));
   TextView name=text(watch.name,heading?17:12,heading?colors.ink:colors.muted,heading);LinearLayout.LayoutParams p=lp(0,-2);p.weight=1;p.leftMargin=dp(8);label.addView(name,p);return label;
@@ -247,7 +285,7 @@ public class MainActivity extends Activity {
   Button toggle=button(s.enabled?L.s(R.string.stop_alerts):L.s(R.string.start_alerts),!s.enabled);toggle.setEnabled(!busy);toggle.setOnClickListener(v->toggle());monitor.addView(toggle,lp(-1,-2));content.addView(monitor);
   section(L.s(R.string.notifications));settingRow(L.s(R.string.country),L.s(R.string.country_all_taxa,L.country(s)),()->countryPicker());settingRow(L.s(R.string.interval),intervalLabel(s.interval),()->chooseInterval());settingRow(L.s(R.string.phone_notifications),Alerts.allowed(this)?L.s(R.string.allowed):L.s(R.string.permission_needed),()->requestNotification());settingRow(L.s(R.string.test_notification),L.s(R.string.test_notification_detail),()->testNotification());settingRow(L.s(R.string.battery),L.s(R.string.battery_detail),()->batteryHelp());
   section(L.s(R.string.appearance));settingRow(L.s(R.string.language),L.languageLabels()[L.mode(this)],()->chooseLanguage());settingRow(L.s(R.string.theme),Appearance.labels()[Appearance.mode(this)],()->chooseAppearance());
-  section(L.s(R.string.about));settingRow("Taxon Watch",L.s(R.string.version,"1.7.1"),()->about());
+  section(L.s(R.string.about));settingRow("Taxon Watch",L.s(R.string.version,AppUpdates.installed(this)),()->about());String update=AppUpdates.newerCached(this);settingRow(L.s(R.string.check_updates),update==null?L.s(R.string.update_check_detail):L.s(R.string.update_available,update),()->checkUpdates(true));
   gap(content,24);content.addView(text(L.s(R.string.monitoring_help),12,colors.muted,false));
  }
  private void settingRow(String title,String value,Runnable action){
@@ -263,7 +301,28 @@ public class MainActivity extends Activity {
  private String date(long timestamp){return timestamp>0?new SimpleDateFormat(L.s(R.string.date_pattern),L.locale()).format(new Date(timestamp)):L.s(R.string.never_checked);}
  private void testNotification(){if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED)requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},12);else if(Alerts.allowed(this)){Alerts.test(this);toast(L.s(R.string.test_sent));}else requestNotification();}
  private void batteryHelp(){new AlertDialog.Builder(this).setTitle(L.s(R.string.battery_title)).setMessage(L.s(R.string.battery_help)).setPositiveButton(L.s(R.string.open_app_info),(a,b)->appSettings()).setNegativeButton(L.s(R.string.close),null).show();}
- private void about(){new AlertDialog.Builder(this).setTitle("Taxon Watch 1.7.1").setMessage(L.s(R.string.about_message)).setPositiveButton(L.s(R.string.ok),null).show();}
+ private void about(){new AlertDialog.Builder(this).setTitle("Taxon Watch "+AppUpdates.installed(this)).setMessage(L.s(R.string.about_message)).setPositiveButton(L.s(R.string.ok),null).show();}
+ private void checkUpdates(boolean manual){
+  if(!resumed||isFinishing()||isDestroyed())return;
+  if(!manual){String pending=AppUpdates.pendingAutomatic(this);if(pending!=null){openUpdate(pending);return;}}
+  if(!AppUpdates.begin(this,manual)){if(manual)toast(L.s(R.string.checking_updates));return;}
+  if(manual)toast(L.s(R.string.checking_updates));Context app=getApplicationContext();
+  updateWork.execute(()->{
+   boolean succeeded=false;try{AppUpdates.fetchAndCache(app);succeeded=true;}catch(Exception ignored){}finally{AppUpdates.finish();}
+   final boolean ok=succeeded;runOnUiThread(()->{
+    if(isDestroyed()||isFinishing()||!resumed)return;
+    if(page==2)reload();
+    if(!ok){if(manual)new AlertDialog.Builder(this).setTitle(L.s(R.string.check_updates)).setMessage(L.s(R.string.update_check_failed)).setPositiveButton(L.s(R.string.open_releases),(d,w)->open(ReleasePolicy.RELEASES)).setNegativeButton(L.s(R.string.close),null).show();return;}
+    String tag=manual?AppUpdates.newerCached(this):AppUpdates.pendingAutomatic(this);
+    if(tag!=null)openUpdate(tag);else if(manual)toast(L.s(R.string.no_app_update,AppUpdates.installed(this)));
+   });
+  });
+ }
+ private void openUpdate(String tag){
+  if(!resumed||isFinishing()||isDestroyed())return;
+  try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(ReleasePolicy.url(tag))));AppUpdates.opened(this,tag);toast(L.s(R.string.opening_update,tag));}
+  catch(Exception e){toast(L.s(R.string.no_browser));}
+ }
  private void chooseLanguage(){new AlertDialog.Builder(this).setTitle(L.s(R.string.language)).setSingleChoiceItems(L.languageLabels(),L.mode(this),(dialog,which)->{int previous=L.mode(this);L.save(this,which);dialog.dismiss();if(which!=previous)recreate();}).setNegativeButton(L.s(R.string.close),null).show();}
  private void chooseAppearance(){new AlertDialog.Builder(this).setTitle(L.s(R.string.theme)).setSingleChoiceItems(Appearance.labels(),Appearance.mode(this),(dialog,which)->{int previous=Appearance.mode(this);Appearance.save(this,which);dialog.dismiss();if(which!=previous)recreate();}).setNegativeButton(L.s(R.string.close),null).show();}
  private void applySystemBars(){

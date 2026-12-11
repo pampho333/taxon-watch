@@ -10,4 +10,10 @@ final class FeedGroups {
       ||specificity(w.rank)==specificity(best.rank)&&w.key<best.key)best=w;
   return best;
  }
+ /** Partition the full saved-record window before applying per-group display limits. */
+ static <T> Map<Long,List<T>> group(List<Store.Watch> watches,List<T> records,java.util.function.Function<T,List<Store.Watch>> matching){
+  Map<Long,List<T>> groups=new LinkedHashMap<>();for(Store.Watch watch:watches)groups.put(watch.key,new ArrayList<>());
+  for(T record:records){Store.Watch primary=primary(matching.apply(record));if(primary!=null&&groups.containsKey(primary.key))groups.get(primary.key).add(record);}
+  return groups;
+ }
 }

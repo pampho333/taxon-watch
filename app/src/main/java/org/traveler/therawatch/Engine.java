@@ -47,9 +47,17 @@ public final class Engine {
    if(cancelled.get())throw new InterruptedException();
    store.recovery(disconnected,revision);
    if(errors.isEmpty())store.success(System.currentTimeMillis(),revision);else store.error(android.text.TextUtils.join("\n",errors),revision);
-   Alerts.deliver(c,store,revision);return store.currentScope(revision)?fresh:0;
+   return store.currentScope(revision)?fresh:0;
    }catch(InterruptedException e){if(!NetworkState.available(c,network))store.recovery(true,revision);store.error(L.s(R.string.scan_interrupted),revision);throw e;}
-   finally{NETWORK.remove();try{Scheduler.recover(c);}catch(Exception e){store.error(message(e),revision);}c.sendBroadcast(new Intent(UPDATED).setPackage(c.getPackageName()));}
+   finally{
+    NETWORK.remove();
+    // A stopped scan may already have saved new observations. Deliver these even when later work was interrupted.
+    // This also drains saved notifications on offline/short-circuit exits without another API request.
+    try{Alerts.deliver(c,store,revision);}finally{
+     try{Scheduler.recover(c);}catch(Exception e){store.error(message(e),revision);}
+     c.sendBroadcast(new Intent(UPDATED).setPackage(c.getPackageName()));
+    }
+   }
   }
  }}
  static String observationsUrl(Store.Watch watch,boolean baseline){

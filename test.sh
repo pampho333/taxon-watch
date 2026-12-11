@@ -13,3 +13,4 @@ java -cp "build/tests:build/classes:$PLATFORM" org.traveler.therawatch.CountryTe
 
 java -cp "build/tests:build/classes:$PLATFORM" org.traveler.therawatch.ColorGroupTest
 python3 tests/test_recovery.py
+python3 tests/test_updates.py

@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.7.2 — 2026-12-11
+
+- Add persistent collapse/expand for individual taxon groups, Collapse all / Expand all, accessible heading actions and record/unread counts.
+- Group the latest 500 saved records before applying a per-group display limit. Show 20 records initially and load more up to 80 per group; retain most-specific grouping for overlaps.
+- Deliver already-saved pending alerts when a scan exits through interruption, offline waiting or a coalesced check, without additional API requests. Android scheduling and abrupt process termination can still delay delivery.
+- Check GitHub for a newer stable release with an uploaded APK once per day while the app is open. Open its release page automatically once per tag; add manual update checking in Settings. Do not automatically download or install APKs.
+- Preserve existing settings, records, colors and signing identity. VersionCode 10; 226 English/Korean resource pairs.
+- Add grouping, early notification delivery and release-checker regressions. Build and host tests pass; device UI, browser handoff and background/Doze behavior still require device testing.
+
 ## 1.7.1 — 2026-12-02
 
 - Add a native visual color picker: drag the saturation/brightness field and adjust the rainbow hue slider.

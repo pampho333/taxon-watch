@@ -14,6 +14,15 @@ public class ColorGroupTest {
   check(FeedGroups.primary(Arrays.asList(family,genus))==genus,"removed species falls back to genus");
   check(FeedGroups.primary(Arrays.asList(watch(5,"genus",0),genus))==genus,"equal ranks have a stable key tie break");
   check(FeedGroups.primary(Collections.emptyList())==null,"no matching watch");
+  List<Integer> busy=new ArrayList<>();for(int i=0;i<100;i++)busy.add(i);
+  Store.Watch empty=watch(4,"order",0);
+  Map<Long,List<Integer>> groups=FeedGroups.group(Arrays.asList(family,genus,empty),busy,i->i<95?Arrays.asList(family):Arrays.asList(family,genus));
+  check(groups.get(family.key).size()==95&&groups.get(genus.key).equals(Arrays.asList(95,96,97,98,99)),"busy group must not hide a later taxon beyond first 80 candidates");
+  check(groups.get(empty.key).isEmpty(),"empty taxa retain a reachable header");
+  check(groups.values().stream().mapToInt(List::size).sum()==100,"overlapping groups do not duplicate records");
+  check(new ArrayList<>(groups.keySet()).equals(Arrays.asList(1L,2L,4L)),"stable group order");
+  Map<Long,List<Integer>> filtered=FeedGroups.group(Arrays.asList(family,genus),Arrays.asList(98,99),i->Arrays.asList(family,genus));
+  check(filtered.get(family.key).isEmpty()&&filtered.get(genus.key).equals(Arrays.asList(98,99)),"filtered order and counts remain scoped");
   System.out.println("Passed: palette/custom colors, validation, automatic distinction, specific grouping, removal fallback and stable ties.");
  }
 }

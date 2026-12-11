@@ -188,7 +188,7 @@
  <string name="waiting_connection">Waiting for internet. The missed check will resume when Android allows it.</string>
  <string name="latest_first">Latest first</string>
  <string name="group_by_taxon">By taxon</string>
- <string name="grouping_help">The latest 80 records are grouped by the most specific watched taxon. Matching taxa are shown on each record.</string>
+ <string name="grouping_help">Tap a taxon heading to collapse or expand it. Groups use the latest 500 saved records; overlapping records appear under the most specific watched taxon.</string>
  <string name="taxon_color">Taxon color</string>
  <string name="change_color">Choose color</string>
  <string name="color_for_taxon">Choose color for %1$s</string>
@@ -206,4 +206,24 @@
  <string name="color_precise">Adjust saturation and brightness</string>
  <string name="color_precise_hide">Hide detailed controls</string>
  <string name="color_presets">Preset colors</string>
+ <string name="collapse_all">Collapse all</string>
+ <string name="expand_all">Expand all</string>
+ <string name="collapse_group">Collapse</string>
+ <string name="expand_group">Expand</string>
+ <string name="group_count">%1$d records · %2$d unread</string>
+ <string name="collapse_taxon_accessible">Collapse %1$s, %2$d records</string>
+ <string name="expand_taxon_accessible">Expand %1$s, %2$d records</string>
+ <string name="group_expanded">Expanded</string>
+ <string name="group_collapsed">Collapsed</string>
+ <string name="group_empty">No records in this group for the current filters.</string>
+ <string name="group_limit">Showing the latest %1$d of %2$d records in this group. Refine your search to narrow the results.</string>
+ <string name="group_more">Show more</string>
+ <string name="check_updates">Check for updates</string>
+ <string name="update_check_detail">Automatically checks once a day when you open the app. Tap to check now.</string>
+ <string name="checking_updates">Checking GitHub for updates…</string>
+ <string name="update_available">Version %1$s is available on GitHub</string>
+ <string name="opening_update">New version %1$s — opening the GitHub release</string>
+ <string name="no_app_update">No newer installable release found. Current version: %1$s</string>
+ <string name="update_check_failed">Could not check for updates. Please try again later or open the GitHub releases page.</string>
+ <string name="open_releases">Open GitHub releases</string>
 </resources>
